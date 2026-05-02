@@ -1,0 +1,16 @@
+name: nepali_date_pro_max
+description: >
+  Production-grade Bikram Sambat ↔ Gregorian converter with a full
+  date-fns-style utility layer. Supports BS 1975–2099, locale-aware
+  formatting (en/ne), calendar grids, fiscal-year helpers, distance
+  formatters, and range conversion.
+version: 1.0.0
+homepage: https://github.com/l3lackcurtains/flutter-packages/tree/main/nepali_date_pro_max
+repository: https://github.com/l3lackcurtains/flutter-packages
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^3.0.0
