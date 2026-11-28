@@ -12,10 +12,7 @@ topics:
   - nepali-date
   - bikram-sambat
   - calendar
-  - date
-  - datetime
   - devanagari
-  - fiscal-year
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
