@@ -1,4 +1,5 @@
 /// String constants: month names, weekday names, Devanagari digit tables.
+library;
 
 /// Nepali (Bikram Sambat) month names in Roman script. Index 0 = Baishakh.
 const List<String> kBsMonthNames = [

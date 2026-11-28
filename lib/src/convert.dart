@@ -2,6 +2,7 @@
 ///
 /// Strategy: count days. We anchor BS 1975-01-01 to AD 1918-04-13 (Saturday).
 /// To convert we count whole days from the anchor.
+library;
 
 import 'data.dart';
 import 'types.dart';
@@ -31,9 +32,7 @@ int _bsToDayIndex(int year, int month, int day) {
   }
   final dim = daysInBsMonth(year, month);
   if (day < 1 || day > dim) {
-    throw RangeError(
-      'BS day $day is invalid for $year-$month (1..$dim)',
-    );
+    throw RangeError('BS day $day is invalid for $year-$month (1..$dim)');
   }
 
   var total = 0;
@@ -144,11 +143,21 @@ int bsWeekday(int year, int month, int day) {
 }
 
 /// Day-of-year for a BS date (1..365 or 1..366).
+///
+/// Throws [RangeError] if [year] is outside [[kFirstBsYear], [kLastBsYear]],
+/// [month] is not 1..12, or [day] is not a valid day of that month.
 int bsDayOfYear(int year, int month, int day) {
   if (year < kFirstBsYear || year > kLastBsYear) {
     throw RangeError(
       'BS year $year is outside supported range [$kFirstBsYear, $kLastBsYear]',
     );
+  }
+  if (month < 1 || month > 12) {
+    throw RangeError('BS month $month is invalid (must be 1..12)');
+  }
+  final dim = daysInBsMonth(year, month);
+  if (day < 1 || day > dim) {
+    throw RangeError('BS day $day is invalid for $year-$month (1..$dim)');
   }
   var n = day;
   final row = kBsYearData[year]!;
@@ -160,8 +169,16 @@ int bsDayOfYear(int year, int month, int day) {
 
 /// Inverse of [bsDayOfYear]: get `{month, day}` from a BS year + dayOfYear.
 ///
-/// Returns a `(month, day)` record as a [_MonthDay] helper struct.
-_MonthDay bsFromDayOfYear(int year, int dayOfYear) {
+/// Returns a [MonthDay] — the Dart equivalent of the `{ month, day }` object
+/// returned by the TypeScript sibling package.
+///
+/// ```dart
+/// bsFromDayOfYear(2081, 1) // MonthDay(1, 1)
+/// ```
+///
+/// Throws [RangeError] if [year] is out of range or [dayOfYear] is not a valid
+/// day of that BS year.
+MonthDay bsFromDayOfYear(int year, int dayOfYear) {
   final total = daysInBsYear(year);
   if (dayOfYear < 1 || dayOfYear > total) {
     throw RangeError(
@@ -172,19 +189,8 @@ _MonthDay bsFromDayOfYear(int year, int dayOfYear) {
   var remaining = dayOfYear;
   for (var m = 1; m <= 12; m++) {
     final dim = row[m - 1];
-    if (remaining <= dim) return _MonthDay(m, remaining);
+    if (remaining <= dim) return MonthDay(m, remaining);
     remaining -= dim;
   }
   throw StateError('bsFromDayOfYear: internal error');
-}
-
-/// Internal helper returned by [bsFromDayOfYear].
-class _MonthDay {
-  /// Month (1-indexed).
-  final int month;
-
-  /// Day of month (1-indexed).
-  final int day;
-
-  const _MonthDay(this.month, this.day);
 }

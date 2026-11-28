@@ -25,6 +25,7 @@
 ///   a      — am/pm
 ///
 /// Use square brackets to escape literal text: `"[year] YYYY"` → `"year 2081"`.
+library;
 
 import 'convert.dart';
 import 'locale.dart';

@@ -6,6 +6,7 @@
 ///
 /// Register custom locales with [registerLocale].
 /// Set the global default with [setGlobalLocale].
+library;
 
 import 'constants.dart';
 
@@ -151,8 +152,8 @@ final _enRelative = LocaleRelativeTime(
   today: 'today',
   yesterday: 'yesterday',
   tomorrow: 'tomorrow',
-  inNDays: (n) => 'in $n days',
-  nDaysAgo: (n) => '$n days ago',
+  inNDays: (n) => 'in $n day${n == 1 ? '' : 's'}',
+  nDaysAgo: (n) => '$n day${n == 1 ? '' : 's'} ago',
 );
 
 final _neRelative = LocaleRelativeTime(
@@ -202,16 +203,13 @@ final _neLocale = NepaliLocale(
 
 // ─── Registry ───
 
-final Map<String, NepaliLocale> _registry = {
-  'en': _enLocale,
-  'ne': _neLocale,
-};
+final Map<String, NepaliLocale> _registry = {'en': _enLocale, 'ne': _neLocale};
 
 String _globalLocaleName = 'en';
 
 /// Register a custom locale.
 ///
-/// After registering, refer to it by name in `NepaliDate.locale('xx')`,
+/// After registering, refer to it by name in `NepaliDate.withLocale('xx')`,
 /// format calls, etc.
 ///
 /// Throws [ArgumentError] if [locale] fields are malformed.

@@ -3,6 +3,7 @@
 /// Nepal-aware defaults:
 /// - **Week starts on Sunday** (standard in Nepal).
 /// - **Weekend = Saturday only** by default.
+library;
 
 import 'data.dart';
 import 'nepali_date.dart';
@@ -35,8 +36,10 @@ bool isSameYear(NepaliDate a, NepaliDate b) => a.getYear() == b.getYear();
 
 /// True when both dates fall in the same week.
 bool isSameWeek(NepaliDate a, NepaliDate b, {int weekStartsOn = 0}) =>
-    startOfWeek(a, weekStartsOn: weekStartsOn)
-        .isSameDay(startOfWeek(b, weekStartsOn: weekStartsOn));
+    startOfWeek(
+      a,
+      weekStartsOn: weekStartsOn,
+    ).isSameDay(startOfWeek(b, weekStartsOn: weekStartsOn));
 
 // ─── today / yesterday / this … ───
 
@@ -95,8 +98,7 @@ bool isFirstDayOfMonth(NepaliDate date) => date.getDate() == 1;
 
 /// True if [date].getDate() equals the last day of its BS month.
 bool isLastDayOfMonth(NepaliDate date) =>
-    date.getDate() ==
-    daysInBsMonth(date.getYear(), date.getMonth());
+    date.getDate() == daysInBsMonth(date.getYear(), date.getMonth());
 
 /// True if the BS year is a 366-day year.
 bool isLeapYear(NepaliDate date) => date.daysInYear() == 366;

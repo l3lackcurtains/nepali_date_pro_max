@@ -259,15 +259,17 @@ void main() {
     test('isSaturday flag is set correctly', () {
       // BS 2081-01-01 = Saturday
       final cal = getCalendarMonth(2081, 1);
-      final firstCurrentCell =
-          flattenCalendarMonth(cal).firstWhere((c) => c.isCurrentMonth);
+      final firstCurrentCell = flattenCalendarMonth(
+        cal,
+      ).firstWhere((c) => c.isCurrentMonth);
       expect(firstCurrentCell.isSaturday, isTrue);
     });
 
     test('Devanagari locale changes bsDayLocalized', () {
       final cal = getCalendarMonth(2081, 1, locale: 'ne');
-      final firstCurrentCell =
-          flattenCalendarMonth(cal).firstWhere((c) => c.isCurrentMonth);
+      final firstCurrentCell = flattenCalendarMonth(
+        cal,
+      ).firstWhere((c) => c.isCurrentMonth);
       expect(firstCurrentCell.bsDayLocalized, '१');
     });
   });

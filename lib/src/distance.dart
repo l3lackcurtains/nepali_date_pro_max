@@ -7,9 +7,10 @@
 ///   [formatRelative]        — smart relative phrasing
 ///
 /// Polymorphic inputs: [NepaliDate], [DateTime], int (ms timestamp).
+library;
 
-import 'comparisons.dart';
 import 'diff.dart';
+import 'format.dart';
 import 'locale.dart';
 import 'nepali_date.dart';
 
@@ -23,9 +24,7 @@ NepaliDate toNepaliDate(DateInput input) {
   if (input is NepaliDate) return input;
   if (input is DateTime) return NepaliDate.fromDateTime(input);
   if (input is int) {
-    return NepaliDate.fromDateTime(
-      DateTime.fromMillisecondsSinceEpoch(input),
-    );
+    return NepaliDate.fromDateTime(DateTime.fromMillisecondsSinceEpoch(input));
   }
   throw ArgumentError(
     'toNepaliDate: input must be NepaliDate, DateTime, or int (ms timestamp)',
@@ -39,6 +38,8 @@ NepaliLocale _resolveLocale(Object? locale) => resolveLocaleArg(locale);
 String _distanceCore(NepaliDate a, NepaliDate b, LocaleRelativeTime s) {
   final absMs = differenceInMilliseconds(a, b).abs();
 
+  // Whole units are **rounded** (half away from zero) — matching the
+  // TypeScript sibling, which uses `Math.round` for every threshold.
   final minutes = (absMs / 60000).round();
   final hours = (absMs / 3600000).round();
   final days = (absMs / 86400000).round();
@@ -60,26 +61,24 @@ String _distanceCore(NepaliDate a, NepaliDate b, LocaleRelativeTime s) {
   return s.year((days / 365).floor());
 }
 
-String _distanceWithSuffix(
-  NepaliDate a,
-  NepaliDate b,
-  LocaleRelativeTime s,
-) {
+String _distanceWithSuffix(NepaliDate a, NepaliDate b, LocaleRelativeTime s) {
   final core = _distanceCore(a, b, s);
   return differenceInMilliseconds(a, b) > 0 ? s.inFuture(core) : s.ago(core);
 }
 
-String _relativeCore(NepaliDate d, NepaliDate base, NepaliLocale loc) {
+String _relativeCore(NepaliDate d, NepaliDate base, Object? locale) {
+  final loc = resolveLocaleArg(locale);
   final s = resolveRelativeTime(loc);
-  if (isSameDay(d, base)) return s.today;
-  final now = NepaliDate.now();
-  if (isYesterday(d) && base.isSameDay(now)) return s.yesterday;
-  if (isTomorrow(d) && base.isSameDay(now)) return s.tomorrow;
-
+  // Every phrase below is relative to `base` (which defaults to now).
   final days = differenceInCalendarDays(d, base);
+  if (days == 0) return s.today;
+  if (days == -1) return s.yesterday;
+  if (days == 1) return s.tomorrow;
   if (days > 0 && days <= 7) return s.inNDays(days);
   if (days < 0 && days >= -7) return s.nDaysAgo(-days);
-  return d.format('YYYY-MM-DD');
+  // Fall back to an absolute date. An explicitly requested locale wins;
+  // otherwise the date's own (possibly pinned) locale is used.
+  return formatBs(d.toBs(), 'YYYY-MM-DD', locale: locale ?? d.getLocaleName());
 }
 
 // ─── Public API ───
@@ -92,7 +91,11 @@ String _relativeCore(NepaliDate d, NepaliDate base, NepaliLocale loc) {
 /// ```
 String formatDistance(DateInput a, DateInput b, {Object? locale}) {
   final loc = _resolveLocale(locale);
-  return _distanceCore(toNepaliDate(a), toNepaliDate(b), resolveRelativeTime(loc));
+  return _distanceCore(
+    toNepaliDate(a),
+    toNepaliDate(b),
+    resolveRelativeTime(loc),
+  );
 }
 
 /// Time-ago / time-until vs. now. **Always includes a past/future suffix.**
@@ -112,11 +115,14 @@ String formatDistanceToNow(DateInput input, {Object? locale}) {
 /// Smart relative phrasing: `"yesterday"`, `"today"`, `"tomorrow"`,
 /// `"in N days"`, `"N days ago"`, falling back to `"YYYY-MM-DD"`.
 ///
+/// Every phrase is relative to [base] (which defaults to *now*), never to the
+/// wall clock — so the result is stable and reproducible.
+///
 /// ```dart
-/// formatRelative(DateTime.now().subtract(Duration(days: 1))) // "yesterday"
+/// final base = NepaliDate.fromBs(2081, 6, 15);
+/// formatRelative(base.addDays(-1), base: base); // "yesterday"
 /// ```
 String formatRelative(DateInput date, {DateInput? base, Object? locale}) {
-  final loc = _resolveLocale(locale);
   final b = base != null ? toNepaliDate(base) : NepaliDate.now();
-  return _relativeCore(toNepaliDate(date), b, loc);
+  return _relativeCore(toNepaliDate(date), b, locale);
 }

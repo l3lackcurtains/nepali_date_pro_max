@@ -1,4 +1,5 @@
 /// Standalone bounds helpers (start/end of month/year/week/day).
+library;
 
 import 'nepali_date.dart';
 

@@ -12,15 +12,32 @@
 /// NepaliDate.parse('2081-01-15');                // string → BS
 /// NepaliDate.fromDateTime(DateTime.now());        // DateTime → BS
 /// ```
+library;
 
 import 'convert.dart';
 import 'data.dart';
 import 'format.dart';
-import 'locale.dart';
+import 'locale.dart' as locale_api;
 import 'parse.dart';
 import 'types.dart';
 
 const int _msPerDay = 86400000;
+
+/// Truncates [value] toward zero, normalising `-0` to `0` so that strict
+/// equality checks behave as users expect.
+///
+/// Dart integers have no negative zero, so the normalisation is a no-op here —
+/// the helper exists to mirror the TypeScript sibling's `wholeUnits()`.
+int _wholeUnits(num value) => value.truncate();
+
+/// Validates that [weekStartsOn] is an integer in 0..6.
+///
+/// [context] is used to build the error message, e.g. `"startOfWeek"`.
+void _validateWeekStartsOn(String context, int weekStartsOn) {
+  if (weekStartsOn < 0 || weekStartsOn > 6) {
+    throw RangeError('$context: weekStartsOn must be integer 0..6');
+  }
+}
 
 /// An immutable Bikram Sambat date+time value.
 class NepaliDate {
@@ -50,14 +67,14 @@ class NepaliDate {
     int second = 0,
     int millisecond = 0,
     String? locale,
-  })  : _year = year,
-        _month = month,
-        _day = day,
-        _hour = hour,
-        _minute = minute,
-        _second = second,
-        _millisecond = millisecond,
-        _locale = locale {
+  }) : _year = year,
+       _month = month,
+       _day = day,
+       _hour = hour,
+       _minute = minute,
+       _second = second,
+       _millisecond = millisecond,
+       _locale = locale {
     // Validation
     final dim = daysInBsMonth(year, month);
     if (day < 1 || day > dim) {
@@ -78,20 +95,22 @@ class NepaliDate {
       throw RangeError('NepaliDate: millisecond $millisecond must be 0..999');
     }
     if (locale != null) {
-      getLocale(locale); // validate eagerly
+      locale_api.getLocale(locale); // validate eagerly
     }
   }
 
   // ─── Global locale static methods ───
 
-  /// Gets or sets the global default locale.
+  /// Returns the current global default locale name (e.g. `"en"`).
   ///
-  /// - `NepaliDate.getGlobalLocale()` → current global name (e.g. `"en"`).
+  /// - `NepaliDate.getGlobalLocaleName()` → current global name.
   /// - `NepaliDate.setGlobalLocale("ne")` → set the default to `"ne"`.
-  static String getGlobalLocaleName() => getGlobalLocale();
+  static String getGlobalLocaleName() => locale_api.getGlobalLocale();
 
   /// Sets the global locale. Affects all instances without a pinned locale.
-  static void setGlobalLocale(String name) => setGlobalLocale(name);
+  ///
+  /// Throws [RangeError] if [name] is not a registered locale.
+  static void setGlobalLocale(String name) => locale_api.setGlobalLocale(name);
 
   // ─── Factories ───
 
@@ -172,7 +191,7 @@ class NepaliDate {
   // ─── Locale methods ───
 
   /// Returns this instance's locale name, or the global locale if none is set.
-  String getLocaleName() => _locale ?? getGlobalLocale();
+  String getLocaleName() => _locale ?? locale_api.getGlobalLocale();
 
   /// Returns a NEW [NepaliDate] whose `format()`, `getMonthName()`, and
   /// `getDayName()` use the given locale.
@@ -182,7 +201,9 @@ class NepaliDate {
   /// ```
   NepaliDate withLocale(String name) {
     return NepaliDate(
-      _year, _month, _day,
+      _year,
+      _month,
+      _day,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -222,11 +243,11 @@ class NepaliDate {
 
   /// Month name in this instance's locale.
   String getMonthName() =>
-      getLocale(getLocaleName()).months[_month - 1];
+      locale_api.getLocale(getLocaleName()).months[_month - 1];
 
   /// Weekday name in this instance's locale.
   String getDayName() =>
-      getLocale(getLocaleName()).weekdays[getDay()];
+      locale_api.getLocale(getLocaleName()).weekdays[getDay()];
 
   /// Total days in this BS month.
   int daysInMonth() => daysInBsMonth(_year, _month);
@@ -265,7 +286,15 @@ class NepaliDate {
   /// BS date.
   DateTime toDateTime() {
     final ad = toAd();
-    return DateTime(ad.year, ad.month, ad.day, _hour, _minute, _second, _millisecond);
+    return DateTime(
+      ad.year,
+      ad.month,
+      ad.day,
+      _hour,
+      _minute,
+      _second,
+      _millisecond,
+    );
   }
 
   /// Default ISO-style BS string, e.g. `"2081-01-15"`. ASCII digits regardless of locale.
@@ -284,7 +313,9 @@ class NepaliDate {
     final effectiveLocale = locale ?? getLocaleName();
     return formatBs(
       BsDateTime(
-        _year, _month, _day,
+        _year,
+        _month,
+        _day,
         hour: _hour,
         minute: _minute,
         second: _second,
@@ -315,13 +346,15 @@ class NepaliDate {
   /// Returns a new instance with [n] days added (negative subtracts).
   NepaliDate addDays(int n) {
     final ad = toAd();
-    final ts = DateTime.utc(ad.year, ad.month, ad.day)
-            .millisecondsSinceEpoch +
+    final ts =
+        DateTime.utc(ad.year, ad.month, ad.day).millisecondsSinceEpoch +
         n * _msPerDay;
     final d = DateTime.fromMillisecondsSinceEpoch(ts, isUtc: true);
     final bs = adToBs(d.year, d.month, d.day);
     return NepaliDate(
-      bs.year, bs.month, bs.day,
+      bs.year,
+      bs.month,
+      bs.day,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -333,7 +366,7 @@ class NepaliDate {
   /// Returns a new instance [n] BS-months later. Day-of-month is **clamped**
   /// if the target month is shorter.
   NepaliDate addMonths(int n) {
-    var totalMonths = (_year - kFirstBsYear) * 12 + (_month - 1) + n;
+    final totalMonths = (_year - kFirstBsYear) * 12 + (_month - 1) + n;
     final newYear = kFirstBsYear + (totalMonths / 12).floor();
     final newMonth = ((totalMonths % 12) + 12) % 12 + 1;
     if (newYear < kFirstBsYear || newYear > kLastBsYear) {
@@ -344,7 +377,9 @@ class NepaliDate {
     final dim = daysInBsMonth(newYear, newMonth);
     final newDay = _day < dim ? _day : dim;
     return NepaliDate(
-      newYear, newMonth, newDay,
+      newYear,
+      newMonth,
+      newDay,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -373,7 +408,7 @@ class NepaliDate {
       isUtc: true,
     );
     final result = NepaliDate.fromDateTime(next);
-    return _locale == null ? result : result.withLocale(_locale!);
+    return _locale == null ? result : result.withLocale(_locale);
   }
 
   /// Returns a new instance with [n] days subtracted.
@@ -400,8 +435,7 @@ class NepaliDate {
   // ─── Bounds (immutable) ───
 
   /// Returns a new instance at the first day of this BS month.
-  NepaliDate startOfMonth() =>
-      NepaliDate(_year, _month, 1, locale: _locale);
+  NepaliDate startOfMonth() => NepaliDate(_year, _month, 1, locale: _locale);
 
   /// Returns a new instance at the last day of this BS month.
   NepaliDate endOfMonth() =>
@@ -417,23 +451,28 @@ class NepaliDate {
   }
 
   /// Returns a new instance at 00:00:00.000 on the same calendar day.
-  NepaliDate startOfDay() =>
-      NepaliDate(_year, _month, _day, locale: _locale);
+  NepaliDate startOfDay() => NepaliDate(_year, _month, _day, locale: _locale);
 
   /// Returns a new instance at 23:59:59.999 on the same calendar day.
   NepaliDate endOfDay() => NepaliDate(
-        _year, _month, _day,
-        hour: 23,
-        minute: 59,
-        second: 59,
-        millisecond: 999,
-        locale: _locale,
-      );
+    _year,
+    _month,
+    _day,
+    hour: 23,
+    minute: 59,
+    second: 59,
+    millisecond: 999,
+    locale: _locale,
+  );
 
   /// Returns a new instance at the start of the week.
   ///
-  /// [weekStartsOn] defaults to 0 (Sunday — Nepal standard).
+  /// [weekStartsOn] defaults to 0 (Sunday — Nepal standard). Time-of-day is
+  /// preserved.
+  ///
+  /// Throws [RangeError] if [weekStartsOn] is not an integer in 0..6.
   NepaliDate startOfWeek({int weekStartsOn = 0}) {
+    _validateWeekStartsOn('startOfWeek', weekStartsOn);
     final diff = (getDay() - weekStartsOn + 7) % 7;
     return addDays(-diff);
   }
@@ -453,7 +492,9 @@ class NepaliDate {
     }
     final dim = daysInBsMonth(year, _month);
     return NepaliDate(
-      year, _month, _day < dim ? _day : dim,
+      year,
+      _month,
+      _day < dim ? _day : dim,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -469,7 +510,9 @@ class NepaliDate {
     }
     final dim = daysInBsMonth(_year, month);
     return NepaliDate(
-      _year, month, _day < dim ? _day : dim,
+      _year,
+      month,
+      _day < dim ? _day : dim,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -481,7 +524,9 @@ class NepaliDate {
   /// Returns a new instance with the day-of-month set. Throws if out of range.
   NepaliDate setDate(int day) {
     return NepaliDate(
-      _year, _month, day,
+      _year,
+      _month,
+      day,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -493,10 +538,14 @@ class NepaliDate {
   /// Returns a new instance moved to the given weekday within the same week.
   ///
   /// [weekday]: 0=Sunday … 6=Saturday.
+  ///
+  /// Throws [RangeError] if [weekday] is not an integer in 0..6, or if
+  /// [weekStartsOn] is not an integer in 0..6.
   NepaliDate setDay(int weekday, {int weekStartsOn = 0}) {
     if (weekday < 0 || weekday > 6) {
       throw RangeError('setDay: weekday must be 0..6');
     }
+    _validateWeekStartsOn('setDay', weekStartsOn);
     final curIdx = ((getDay() - weekStartsOn) % 7 + 7) % 7;
     final targetIdx = ((weekday - weekStartsOn) % 7 + 7) % 7;
     return addDays(targetIdx - curIdx);
@@ -519,7 +568,9 @@ class NepaliDate {
       throw RangeError('setHours: $hours must be 0..23');
     }
     return NepaliDate(
-      _year, _month, _day,
+      _year,
+      _month,
+      _day,
       hour: hours,
       minute: _minute,
       second: _second,
@@ -534,7 +585,9 @@ class NepaliDate {
       throw RangeError('setMinutes: $minutes must be 0..59');
     }
     return NepaliDate(
-      _year, _month, _day,
+      _year,
+      _month,
+      _day,
       hour: _hour,
       minute: minutes,
       second: _second,
@@ -549,7 +602,9 @@ class NepaliDate {
       throw RangeError('setSeconds: $seconds must be 0..59');
     }
     return NepaliDate(
-      _year, _month, _day,
+      _year,
+      _month,
+      _day,
       hour: _hour,
       minute: _minute,
       second: seconds,
@@ -564,7 +619,9 @@ class NepaliDate {
       throw RangeError('setMilliseconds: $ms must be 0..999');
     }
     return NepaliDate(
-      _year, _month, _day,
+      _year,
+      _month,
+      _day,
       hour: _hour,
       minute: _minute,
       second: _second,
@@ -576,30 +633,36 @@ class NepaliDate {
   // ─── Comparison ───
 
   /// Signed difference in whole days: `this - other`.
+  ///
+  /// Measured by **elapsed time** and **truncated toward zero**, so two times
+  /// less than a day apart are `0` days apart (matching [differenceInHours]
+  /// and the date-fns convention). Use [differenceInCalendarDays] to count
+  /// calendar-day boundaries instead of elapsed time.
   int diffDays(NepaliDate other) {
-    return ((toDateTimeUtc().millisecondsSinceEpoch -
-                other.toDateTimeUtc().millisecondsSinceEpoch) /
-            _msPerDay)
-        .round();
+    return _wholeUnits(
+      (toDateTimeUtc().millisecondsSinceEpoch -
+              other.toDateTimeUtc().millisecondsSinceEpoch) /
+          _msPerDay,
+    );
   }
 
   /// Signed whole days, `this − other`. Alias of [diffDays].
   int differenceInDays(NepaliDate other) => diffDays(other);
 
   /// Signed whole weeks, truncated toward zero.
-  int differenceInWeeks(NepaliDate other) => (diffDays(other) / 7).truncate();
+  int differenceInWeeks(NepaliDate other) => _wholeUnits(diffDays(other) / 7);
 
   /// Signed whole hours, truncated toward zero.
   int differenceInHours(NepaliDate other) =>
-      (differenceInMilliseconds(other) / 3600000).truncate();
+      _wholeUnits(differenceInMilliseconds(other) / 3600000);
 
   /// Signed whole minutes, truncated toward zero.
   int differenceInMinutes(NepaliDate other) =>
-      (differenceInMilliseconds(other) / 60000).truncate();
+      _wholeUnits(differenceInMilliseconds(other) / 60000);
 
   /// Signed whole seconds, truncated toward zero.
   int differenceInSeconds(NepaliDate other) =>
-      (differenceInMilliseconds(other) / 1000).truncate();
+      _wholeUnits(differenceInMilliseconds(other) / 1000);
 
   /// Signed milliseconds, `this − other`.
   int differenceInMilliseconds(NepaliDate other) =>
@@ -621,7 +684,8 @@ class NepaliDate {
     final earlier = sign == 1 ? other : this;
     var months = later.differenceInCalendarMonths(earlier);
     if (later._day < earlier._day) months -= 1;
-    return sign * (months < 0 ? 0 : months);
+    if (months <= 0) return 0;
+    return sign * months;
   }
 
   /// Number of BS year-boundaries crossed (signed).
@@ -629,7 +693,7 @@ class NepaliDate {
 
   /// Whole BS years between, signed.
   int differenceInYears(NepaliDate other) =>
-      (differenceInMonths(other) / 12).truncate();
+      _wholeUnits(differenceInMonths(other) / 12);
 
   /// True if `this` precedes [other] (date+time).
   bool isBefore(NepaliDate other) =>
@@ -692,14 +756,14 @@ class NepaliDate {
   // ─── JSON / equality ───
 
   /// JSON-friendly representation.
-  Map<String, Object> toJson() => {
-        'bs': {'year': _year, 'month': _month, 'day': _day},
-        'ad': () {
-          final ad = toAd();
-          return {'year': ad.year, 'month': ad.month, 'day': ad.day};
-        }(),
-        'iso': toDateTimeUtc().toIso8601String(),
-      };
+  Map<String, Object> toJson() {
+    final ad = toAd();
+    return {
+      'bs': {'year': _year, 'month': _month, 'day': _day},
+      'ad': {'year': ad.year, 'month': ad.month, 'day': ad.day},
+      'iso': toDateTimeUtc().toIso8601String(),
+    };
+  }
 
   @override
   bool operator ==(Object other) {
@@ -715,7 +779,6 @@ class NepaliDate {
   }
 
   @override
-  int get hashCode => Object.hash(
-        _year, _month, _day, _hour, _minute, _second, _millisecond,
-      );
+  int get hashCode =>
+      Object.hash(_year, _month, _day, _hour, _minute, _second, _millisecond);
 }

@@ -28,7 +28,7 @@
 /// getCalendarMonth(2081, 1);
 /// getFiscalYear(d);
 /// ```
-library nepali_date_pro_max;
+library;
 
 // ─── Types ───
 export 'src/types.dart';
@@ -71,7 +71,14 @@ export 'src/locale.dart'
 
 // ─── Core conversion ───
 export 'src/convert.dart'
-    show bsToAd, adToBs, fromJsDate, bsWeekday, bsDayOfYear, bsFromDayOfYear, kNptOffsetMs;
+    show
+        bsToAd,
+        adToBs,
+        fromJsDate,
+        bsWeekday,
+        bsDayOfYear,
+        bsFromDayOfYear,
+        kNptOffsetMs;
 
 // ─── Formatting & parsing ───
 export 'src/format.dart' show formatBs;

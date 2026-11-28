@@ -1,4 +1,5 @@
 /// Aggregate utilities — `min`, `max`, `clamp`, `closestTo`, `closestIndexTo`.
+library;
 
 import 'nepali_date.dart';
 

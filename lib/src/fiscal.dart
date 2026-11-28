@@ -3,6 +3,7 @@
 /// Nepal's fiscal year runs **Shrawan 1 (month 4)** through **Ashad end
 /// (month 3 of the next BS year)**. The fiscal year is named after the BS year
 /// in which Shrawan 1 falls — e.g. FY 2081/82 starts on Shrawan 1, 2081 BS.
+library;
 
 import 'data.dart';
 import 'locale.dart';

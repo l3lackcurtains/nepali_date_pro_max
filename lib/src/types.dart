@@ -1,4 +1,5 @@
 /// Core data-transfer types for Bikram Sambat and Gregorian dates.
+library;
 
 /// A plain Bikram Sambat calendar date (no time component).
 ///
@@ -62,6 +63,31 @@ class AdDate {
 
   @override
   int get hashCode => Object.hash(year, month, day);
+}
+
+/// A BS month/day pair — the result of resolving a BS day-of-year.
+///
+/// Returned by `bsFromDayOfYear`. Mirrors the `{ month, day }` object shape
+/// of the TypeScript sibling package (`nepali-date-pro-max`).
+class MonthDay {
+  /// BS month, 1-indexed (1=Baishakh, 12=Chaitra).
+  final int month;
+
+  /// Day of month, 1-indexed.
+  final int day;
+
+  /// Creates a [MonthDay].
+  const MonthDay(this.month, this.day);
+
+  @override
+  String toString() => 'MonthDay($month, $day)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is MonthDay && other.month == month && other.day == day;
+
+  @override
+  int get hashCode => Object.hash(month, day);
 }
 
 /// A BS date with optional time-of-day fields (Asia/Kathmandu wall clock).

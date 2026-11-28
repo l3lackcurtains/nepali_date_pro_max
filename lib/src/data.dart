@@ -1,11 +1,30 @@
 /// Bikram Sambat (BS) calendar data — days in each month for every supported BS year.
 ///
 /// Each entry is `[m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12]`
-/// where m1=Baishakh, m12=Chaitra. Year totals (365 or 366) are derived once
+/// (exactly 12 numbers) where m1=Baishakh, m2=Jestha, m3=Ashadh, m4=Shrawan,
+/// m5=Bhadra, m6=Ashwin, m7=Kartik, m8=Mangsir, m9=Poush, m10=Magh,
+/// m11=Falgun, m12=Chaitra. Year totals (365 or 366) are derived once
 /// at module load into [kBsYearTotals].
 ///
 /// Range: BS 1975 → 2099 (125 years), corresponding to roughly
 ///        AD 1918-04-13 → 2043-04-13.
+///
+/// Source provenance:
+///   - **2000–2090**: aligned with the authoritative table maintained at
+///     https://github.com/subeshb1/Nepali-Date — used by Hamro Patro and
+///     several production calendar apps. Includes the Nepal Calendar
+///     Committee's late adjustments to years 2084–2089 (upstream commit
+///     `fa1aad70`, "fix(ISS-73): month days for 2084-2086", 2026-10-26).
+///   - **1975–1999**: hand-curated from historical almanacs; cross-checked
+///     against two independent implementations (the `nepali-date-utils`
+///     table and the `nepali-datetime` / `npdatetime` tables) which agree
+///     with each other for every year of this block.
+///   - **2091–2099**: projections — the calendar committee has not yet
+///     finalised them.
+///
+/// Each year has its OWN list (no aliasing). A bad reused-template alias was
+/// the root cause of multi-year divergences in earlier versions.
+library;
 
 /// First supported BS year.
 const int kFirstBsYear = 1975;
@@ -29,14 +48,14 @@ const int kAnchorWeekday = 6;
 ///
 /// Each value is a 12-element list: index 0 = Baishakh, index 11 = Chaitra.
 const Map<int, List<int>> kBsYearData = {
-  // ─── 1975–1999 (hand-curated, round-trip verified) ───
+  // ─── 1975–1999 (hand-curated, cross-checked against two independent tables) ───
   1975: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
   1976: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
   1977: [30, 32, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31],
   1978: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
   1979: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
   1980: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
-  1981: [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31],
+  1981: [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 30, 30],
   1982: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
   1983: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
   1984: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
@@ -52,8 +71,8 @@ const Map<int, List<int>> kBsYearData = {
   1994: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
   1995: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30],
   1996: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
-  1997: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30],
-  1998: [31, 31, 32, 31, 32, 30, 30, 29, 30, 29, 30, 30],
+  1997: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+  1998: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
   1999: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
   // ─── 2000–2090 (from subeshb1/Nepali-Date — authoritative) ───
   2000: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
@@ -140,14 +159,14 @@ const Map<int, List<int>> kBsYearData = {
   2081: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
   2082: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
   2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
-  2084: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
-  2085: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
-  2086: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+  2084: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30],
+  2085: [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30],
+  2086: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
   2087: [31, 31, 32, 31, 31, 31, 30, 30, 29, 30, 30, 30],
   2088: [30, 31, 32, 32, 30, 31, 30, 30, 29, 30, 30, 30],
   2089: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
   2090: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
-  // ─── 2091–2099 (projections) ───
+  // ─── 2091–2099 (projections — calendar committee not yet finalised) ───
   2091: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30],
   2092: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31],
   2093: [31, 31, 31, 32, 31, 31, 29, 30, 30, 29, 29, 31],

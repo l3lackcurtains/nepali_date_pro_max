@@ -2,6 +2,7 @@
 ///
 /// Accepts both ASCII and Devanagari digits and the common separators
 /// `-`, `/`, `.`. Strict order: `YYYY{sep}MM{sep}DD`.
+library;
 
 import 'constants.dart';
 import 'data.dart';

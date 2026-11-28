@@ -1,5 +1,6 @@
 /// Standalone arithmetic helpers — date-fns-style functional wrappers around
 /// the immutable methods on [NepaliDate].
+library;
 
 import 'nepali_date.dart';
 

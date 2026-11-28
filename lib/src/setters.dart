@@ -1,9 +1,13 @@
 /// Immutable field setters — date-fns-style. Each function returns a NEW
 /// [NepaliDate]; the input is never modified.
 ///
-/// When the new field would make the date invalid (e.g. setting day to 31 in a
-/// month that only has 30), the day-of-month is **clamped down** to the last
-/// valid day of that month.
+/// When the new field would make the date invalid (e.g. setting the month to
+/// one that only has 30 days while the day-of-month is 31), the day-of-month
+/// is **clamped down** to the last valid day of that month.
+///
+/// The exception is [setDate], which **throws** a [RangeError] for a
+/// day-of-month that does not exist in the (unchanged) month.
+library;
 
 import 'nepali_date.dart';
 
@@ -20,11 +24,7 @@ NepaliDate setDate(NepaliDate date, int day) => date.setDate(day);
 /// Returns a new instance moved to a specific day of week within the same week.
 ///
 /// [weekday]: 0=Sunday … 6=Saturday. Default [weekStartsOn] is 0 (Sunday).
-NepaliDate setDay(
-  NepaliDate date,
-  int weekday, {
-  int weekStartsOn = 0,
-}) =>
+NepaliDate setDay(NepaliDate date, int weekday, {int weekStartsOn = 0}) =>
     date.setDay(weekday, weekStartsOn: weekStartsOn);
 
 /// Returns a new instance with the day-of-year set (1..(365|366)).
@@ -41,5 +41,4 @@ NepaliDate setMinutes(NepaliDate date, int minutes) => date.setMinutes(minutes);
 NepaliDate setSeconds(NepaliDate date, int seconds) => date.setSeconds(seconds);
 
 /// Returns a new instance with the millisecond-of-second set (0..999).
-NepaliDate setMilliseconds(NepaliDate date, int ms) =>
-    date.setMilliseconds(ms);
+NepaliDate setMilliseconds(NepaliDate date, int ms) => date.setMilliseconds(ms);

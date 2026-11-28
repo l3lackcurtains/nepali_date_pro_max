@@ -41,7 +41,7 @@ final prev = d.subMonths(1);
 // Calendar grid
 final cal = getCalendarMonth(2081, 1);
 print(cal.monthName);        // Baishakh
-print(cal.weeks.length);     // ~5
+print(cal.weeks.length);     // 6 (a Nepali month spans 5 or 6 weeks)
 
 // Fiscal year
 print(getFiscalYear(d));        // 2081
@@ -56,6 +56,28 @@ print(formatFiscalYear(2081));  // 2081/82
 | `ne` | Devanagari | Devanagari |
 
 Register custom locales with `registerLocale(NepaliLocale(...))`.
+
+## Public types
+
+Every public type is exported from `package:nepali_date_pro_max/nepali_date_pro_max.dart`:
+
+```dart
+import 'package:nepali_date_pro_max/nepali_date_pro_max.dart';
+
+BsDate        // { year, month, day } in BS
+AdDate        // { year, month, day } in AD
+BsDateTime    // BS date + time-of-day
+MonthDay      // { month, day } — returned by bsFromDayOfYear
+NepaliDateDetails
+NepaliLocale
+LocaleRelativeTime
+NepaliInterval
+DateInput
+CalendarDayCell
+CalendarWeek
+CalendarMonth
+CalendarMonthOptions
+```
 
 ## BS Year Range
 

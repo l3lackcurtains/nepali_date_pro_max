@@ -3,9 +3,11 @@
 /// [getCalendarMonth] returns a 7-column grid with rows of weeks, where each
 /// cell shows the BS day, the corresponding AD day, and visual flags for
 /// "today", "weekend", "from another month", etc.
+library;
 
 import 'constants.dart';
 import 'data.dart';
+import 'internal.dart';
 import 'locale.dart';
 import 'nepali_date.dart';
 import 'types.dart';
@@ -156,7 +158,10 @@ class CalendarMonth {
   });
 }
 
-/// Sentinel cell used when `padding: false` leaves a slot empty.
+/// Sentinel cell used when `padding: false` leaves a slot empty, and for
+/// padding days that fall outside the supported BS range (e.g. the leading
+/// pad of the very first supported month).
+///
 /// Detect via `bs.year == 0`.
 final CalendarDayCell kEmptyCell = CalendarDayCell(
   bs: const BsDate(0, 0, 0),
@@ -209,11 +214,34 @@ CalendarDayCell _buildCell(
   );
 }
 
+/// Builds a padding cell for [anchor] shifted by [offsetDays] days.
+///
+/// Returns `null` when the shifted date falls outside the supported BS
+/// range — the caller then substitutes [kEmptyCell] so that the grid keeps
+/// its rectangular shape even at the very edges of the calendar table.
+CalendarDayCell? _paddingCell(
+  NepaliDate anchor,
+  int offsetDays,
+  NepaliDate today,
+  List<int> weekendDays,
+  NepaliLocale loc,
+) {
+  // Absolute bounds of the supported calendar, so that padding cells which
+  // would fall outside it (first/last supported month) become empty slots
+  // instead of throwing.
+  final ad = anchor.toAd();
+  final ts =
+      DateTime.utc(ad.year, ad.month, ad.day).millisecondsSinceEpoch +
+      offsetDays * kMsPerDay;
+  if (!isWithinSupportedRange(ts)) return null;
+  return _buildCell(anchor.addDays(offsetDays), false, today, weekendDays, loc);
+}
+
 /// Build a calendar grid for a single BS month.
 ///
 /// ```dart
 /// final cal = getCalendarMonth(2081, 1);
-/// cal.weeks.length;           // ~5
+/// cal.weeks.length;           // 6
 /// cal.weeks[0].days.length;   // 7 (always)
 /// ```
 CalendarMonth getCalendarMonth(
@@ -241,8 +269,8 @@ CalendarMonth getCalendarMonth(
 
   if (padding) {
     for (var i = leadingPad; i > 0; i--) {
-      final d = firstDay.addDays(-i);
-      cells.add(_buildCell(d, false, effectiveToday, weekendDays, loc));
+      final cell = _paddingCell(firstDay, -i, effectiveToday, weekendDays, loc);
+      cells.add(cell ?? kEmptyCell);
     }
   } else {
     for (var i = 0; i < leadingPad; i++) {
@@ -262,8 +290,8 @@ CalendarMonth getCalendarMonth(
     final need = 7 - remainder;
     for (var i = 1; i <= need; i++) {
       if (padding) {
-        final d = lastDay.addDays(i);
-        cells.add(_buildCell(d, false, effectiveToday, weekendDays, loc));
+        final cell = _paddingCell(lastDay, i, effectiveToday, weekendDays, loc);
+        cells.add(cell ?? kEmptyCell);
       } else {
         cells.add(kEmptyCell);
       }
@@ -273,10 +301,9 @@ CalendarMonth getCalendarMonth(
   // Group into weeks of 7
   final weeks = <CalendarWeek>[];
   for (var i = 0; i < cells.length; i += 7) {
-    weeks.add(CalendarWeek(
-      weekNumber: i ~/ 7 + 1,
-      days: cells.sublist(i, i + 7),
-    ));
+    weeks.add(
+      CalendarWeek(weekNumber: i ~/ 7 + 1, days: cells.sublist(i, i + 7)),
+    );
   }
 
   List<String> orderedHeader(List<String> full) {
@@ -336,13 +363,7 @@ CalendarDayCell getCalendarDay(
   Object? locale,
 }) {
   final loc = resolveLocaleArg(locale);
-  return _buildCell(
-    date,
-    true,
-    today ?? NepaliDate.now(),
-    weekendDays,
-    loc,
-  );
+  return _buildCell(date, true, today ?? NepaliDate.now(), weekendDays, loc);
 }
 
 /// Flatten a month grid back to a plain [List<CalendarDayCell>].
